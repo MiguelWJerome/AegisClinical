@@ -1,0 +1,54 @@
+The Pitch: A secure, locally-hosted clinical research and medical documentation synthesis engine. It allows medical professionals to upload unstructured research papers or anonymized patient charts, run them through a secure processing pipeline, and query them using a locally deployed open-source Clinical LLM via a high-performance RAG architecture.
+
+
+
+
+The 5 Core Competencies You Will Prove
+AI & RAG: Implementing vector embeddings, chunking strategies, and orchestrating open-source models from Hugging Face.
+Linux Engineering: Setting up and configuring your own Ubuntu Linux server environment, managing system utilities, and handling service logging.
+Enterprise AWS Deployment: Containerizing the stack and deploying securely onto cloud infrastructure utilizing EC2 and modern network routing.
+Data Privacy & Cybersecurity: Implementing token-level data masking, encryption at rest/in transit, and role-based access to simulate HIPAA-compliant protocols.
+Full-Stack Production Engineering: Writing high-throughput asynchronous APIs in Python and wrapping them in a functional user interface.
+
+
+The End-to-End System Architecture
+
+
+[Frontend UI] ---> [FastAPI Backend] ---> [Security/Masking Layer]
+                         |                      |
+                         v                      v
+                [Hugging Face LLM] <---> [Vector Database]
+
+
+1. The Data Ingestion Pipeline & Security Layer (Local Linux Environment)
+The Workflow: User uploads medical PDFs or raw text transcripts.
+The Code: Write a Python script using PyPDF2 or pdfplumber to extract text.
+The Security Twist: Before the text ever hits a database or model, pass it through a regex-driven or Named Entity Recognition (NER) pipeline (using spaCy) that automatically redacts/masks potential Protected Health Information (PHI) like names, phone numbers, or social security numbers. This instantly flags you as a cybersecurity-aware engineer to employers.
+2. The AI & Knowledge Retrieval Engine (Hugging Face + Vector DB)
+Vector Processing: Use LangChain or LlamaIndex to break the clean text into chunks. Generate vector embeddings using a highly efficient open-source embedding model from Hugging Face (such as BAAI/bge-large-en-v1.5).
+The Database: Store these chunks and embeddings in an open-source vector database like ChromaDB or Milvus running locally on your machine.
+The Model: Pull a specialized clinical open-source model from Hugging Face (like BioMistral-7B or a medical-finetuned Llama-3-8B) using Ollama or vLLM to run inference completely locally on your hardware.
+3. The Backend API & User Interface
+Backend: Wrap the entire retrieval and query logic in an asynchronous FastAPI web server. Create two primary endpoints: /upload-document and /query-stream (using Server-Sent Events to stream the AI response character-by-character).
+Frontend: Build a clean, responsive chat dashboard using basic HTML/TailwindCSS/JavaScript or a quick Python dashboard library like Streamlit to showcase the project in a visual way.
+4. Infrastructure & Hosting (Linux + AWS Deployment)
+Containerization: Write a Dockerfile and a docker-compose.yml script to bundle your backend API, UI, and Vector DB together into isolated environments.
+AWS Setup: Spin up a clean Ubuntu Linux EC2 Instance (an t3.medium or larger for testing). Connect to it via SSH from your command line.
+Deployment: Install Docker on your EC2 instance, clone your repository, and boot up the system. Configure an Nginx reverse proxy on the Linux instance to securely route web traffic to your app.
+
+
+🛠️ The Tech Stack Checklist for Your Resume
+Languages: Python, SQL, Bash scripting
+AI Frameworks: Hugging Face Transformers, LangChain, Ollama, ChromaDB
+Backend & Security: FastAPI, Uvicorn, Pydantic, spaCy (NER)
+DevOps & Cloud: AWS EC2, Linux (Ubuntu), Docker, Nginx, Git
+
+
+Why This Specific Strategy Wins
+By building this instead of a basic software app, you check every single box a corporate recruiter in Cincinnati looks for. When local companies like P&G, Kroger, or Medpace look at your portfolio, they won't care that you're 18—they will see an engineer who knows how to containerize applications, configure cloud infrastructure, manipulate open-source AI models, and secure enterprise data pipelines.
+
+
+To help you write the code for the first layer, let me know:
+Do you want the exact Python template for the FastAPI backend and Hugging Face API connection to start writing the script?
+Do you want a breakdown of the Git workflow commands you should use to manage this project like a professional?
+Let's get this first project running!
