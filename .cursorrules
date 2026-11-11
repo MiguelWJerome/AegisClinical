@@ -1,0 +1,5 @@
+# Project Guidelines & AI Pair Programming Rules
+
+1. Never write more than 30 lines of code at once.
+2. Always explain architectural trade-offs before generating code.
+3. Do not auto-install packages without asking.
