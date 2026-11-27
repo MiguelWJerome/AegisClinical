@@ -3,6 +3,7 @@ The Pitch: A secure, locally-hosted clinical research and medical documentation 
 
 
 
+
 The 5 Core Competencies You Will Prove
 AI & RAG: Implementing vector embeddings, chunking strategies, and orchestrating open-source models from Hugging Face.
 Linux Engineering: Setting up and configuring your own Ubuntu Linux server environment, managing system utilities, and handling service logging.
