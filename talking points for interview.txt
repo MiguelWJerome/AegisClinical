@@ -1,0 +1,24 @@
+Chunk size:
+
+Orignially chunked every double newline (every paragraph).
+Oringial Testing material was SPIDERMAN Brand New Day wikapedia article.
+
+choosen because llama 3.2 2 Billion P was trained in 2023.
+
+Changed Chunking size to 50 words soft maximum (get as many sentaces into a chunk as possible without goinv over 50 words unless a single sentance is OVER 50 words)
+
+
+Vecotoring: 
+ used: BAAI/bge-small-en-v1.5 (pulled fresh form Hugging Face evevry time)
+
+ suggested by AI. (the BAAI embedding model)
+
+ not many choices made here... except that for searching I pulled up the top 5 chunks.
+
+
+
+ Visuals.py
+
+ Interactive html chromadb viwer using PLOTLY.com's excellent javascropt engine!
+ 
+ Used to explore the data to make sure that the vecotoring worked.

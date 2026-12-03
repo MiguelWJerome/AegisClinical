@@ -1,0 +1,29 @@
+I would go with a clean, high-contrast light theme accented with clinical blues and teals—or offer a light-first interface with a dark mode toggle.
+In healthcare, biotech, and clinical data, visual design directly communicates safety, accuracy, and trust. Because you are showcasing this on a resume to land AI engineering roles, recruiters and hiring managers will immediately judge whether your UI fits the domain.
+
+Why a Light Theme Wins for Health Data
+
+• Domain Trust: Electronic Health Record (EHR) systems (like Epic or Cerner) and clinical research tools overwhelmingly use light interfaces. A crisp white or soft off-white background signals clinical accuracy and legibility.
+• Readability for Dense Text: RAG applications display heavy blocks of retrieved text, source citations, and document snippets. Dark text on a light background reduces eye strain when reading long clinical notes or verifying citations.
+• Recruiter Scannability: When a hiring manager opens a demo video, screenshot, or live link from your resume—often on a bright office monitor—a high-contrast light UI looks like a real enterprise SaaS product rather than a hobbyist hackathon script.
+
+Recommended Color Palette
+
+To make it look modern and "slick" rather than outdated, avoid sterile, pure #FFFFFF everywhere and use layered neutrals:
+
+Role	Color	Hex Example	Purpose
+Background	Soft Alabaster / Cool Gray	#F8FAFC	Main canvas; softer on the eyes than pure white.
+Cards & Panels	Pure White	#FFFFFF	Chat bubbles, document viewers, and citation cards.
+Primary Brand	Deep Clinical Teal or Navy	#0F766E or #1E3A8A	Primary buttons, active tabs, and headers.
+Accent / Citations	Sky Blue or Soft Mint	#0284C7 or #CCFBF1	Highlighting retrieved RAG chunks and source badges.
+Body Text	Deep Slate	#1E293B	High readability without the harshness of pure black.
+
+
+When to Use a Dark Theme
+
+A slick dark theme (#0F172A slate background with cyan/emerald accents) works best if you want to lean heavily into the "AI & Data Infrastructure" side rather than the "Clinical End-User" side—for example, if your UI focuses heavily on vector space visualizations, latency metrics, or token streaming.
+The Best Compromise: Build the clinical light theme as your default for screenshots and initial load, and add a simple Light/Dark mode toggle in the top corner. It takes minimal CSS effort (especially with Tailwind) and shows attention to frontend detail.
+If you want, tell me:
+• Your frontend stack (e.g., plain HTML/CSS, React, Streamlit, Tailwind)
+• The key UI components you're displaying (e.g., PDF viewer, chat interface, scrubbed PII highlights)
+I can give you a ready-to-use CSS variable or Tailwind color config.

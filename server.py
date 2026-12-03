@@ -1,29 +1,9 @@
+from pathlib import Path
 from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
+from rag_pipeline import query_db, redact_and_embedd_pdf, redact_phi
 
-import re
-import spacy
-
-# 1. Initialize NLP pipeline and compiled patterns
-nlp = spacy.load("en_core_web_sm")
-SSN_PATTERN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
-PHI_LABELS = {"PERSON", "DATE", "GPE", "ORG"}
-
-def redact_phi(text: str) -> str:
-    doc = nlp(text)
-    redacted = text
-    # Traverse in reverse to maintain valid character offsets
-    for ent in reversed(doc.ents):
-        if ent.label_ in PHI_LABELS:
-            redacted = (
-                redacted[:ent.start_char]
-                + f"[REDACTED_{ent.label_}]"
-                + redacted[ent.end_char:]
-            )
-    return SSN_PATTERN.sub("[REDACTED_SSN]", redacted)
-
-
-# 2. Schema definitions and API routes
 class NotePayload(BaseModel):
     note: str
 
@@ -33,9 +13,10 @@ class RedactResponse(BaseModel):
 
 app = FastAPI(title="AegisClinical PHI Redaction Service")
 
-@app.post("/redact", response_model=RedactResponse)
-def redact_endpoint(payload: NotePayload):
-    return RedactResponse(
-        original=payload.note,
-        redacted=redact_phi(payload.note),
-    )
+INDEX_FILE = Path(__file__).parent / "templates" / "index.html"
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    if INDEX_FILE.exists():
+        return INDEX_FILE.read_text(encoding="utf-8")
+    return "<h1>Aegis Clinical</h1><p>Template loading...</p>"
