@@ -1,19 +1,20 @@
 # FastAPI Backend & Server
-fastapi>=0.110.0
-uvicorn[standard]>=0.28.0
-pydantic>=2.6.0
-python-multipart>=0.0.9
-httpx>=0.27.0
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
+python-multipart==0.0.34
 
-# Document Ingestion
-pypdf>=4.1.0
+# Document Ingestion & PHI Redaction
+pdfplumber==0.11.11
+spacy==3.8.18
+https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
 
-# Security & PHI Redaction
-spacy>=3.7.0
+# Vector Embeddings, RAG & LLM
+chromadb==1.5.9
+sentence-transformers==6.3.0
+ollama==0.6.3
 
-# Vector Embeddings & RAG Storage
-chromadb>=0.4.24
-sentence-transformers>=2.5.0
-
-# Testing & Utilities
-pytest>=8.0.0
+# Visualization & Testing
+flask==3.1.3
+scikit-learn==1.9.1
+pytest==9.2.0

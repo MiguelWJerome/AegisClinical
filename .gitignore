@@ -45,6 +45,8 @@ models/
 # Data / Uploads
 data/uploads/
 uploads/
+uploaded_documents/
+documents.db
 *.pdf
 
 # IDE & OS
@@ -54,3 +56,12 @@ uploads/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Personal Notes & Scratch Docs
+human checklist.txt
+talking points for interview.txt
+project ideas from ai.txt
+color theme.txt
+BND.txt
+
+

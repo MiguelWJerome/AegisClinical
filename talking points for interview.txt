@@ -22,3 +22,24 @@ Vecotoring:
  Interactive html chromadb viwer using PLOTLY.com's excellent javascropt engine!
  
  Used to explore the data to make sure that the vecotoring worked.
+
+
+---
+Minor Talking Points (Engineering Decisions & Trade-offs):
+
+1. Fixing query_db & Caching the Embedding Model (RAM vs. Speed):
+- Switched query_db from db.create_collection() to db.get_collection() so querying a missing collection fails fast instead of creating an empty one.
+- Hoisted SentenceTransformer into an @lru_cache singleton (get_embedder) instead of loading model weights on every HTTP request.
+- Trade-off: Keeps ~200-400 MB in RAM persistently per worker, in exchange for dropping embedding latency from seconds to milliseconds.
+
+2. Regex-First PHI Ordering:
+- Deterministic regex masks (MRN, SSN, Email, Phone) run BEFORE spaCy NER, and NER skips already-redacted placeholders.
+- Why: Pytest caught that running spaCy first tagged "MRN" as an ORG, stripping the prefix and leaking the actual MRN digits.
+
+3. Streaming Answers (SSE vs. REST vs. WebSockets):
+- Chose Server-Sent Events (FastAPI StreamingResponse, text/event-stream) for /query-stream over blocking REST (UI freezes for several seconds while llama3.2:3b generates) and WebSockets (unnecessary bidirectional overhead for Q&A).
+- Emits retrieved chunk citations in the first SSE event, then streams answer tokens one by one.
+
+4. Docker Networking & Nginx Config:
+- Docker localhost trap: Containers have isolated loopback interfaces, so localhost:11434 inside FastAPI points to itself. Setting OLLAMA_HOST=http://ollama:11434 routes requests to the Ollama container.
+- Nginx: proxy_buffering off and proxy_cache off on /query-stream stop Nginx from holding tokens until completion; client_max_body_size 25M prevents 413 errors on PDFs > 1 MB.
