@@ -48,6 +48,7 @@ uploads/
 uploaded_documents/
 documents.db
 *.pdf
+!sample_documents/*.pdf
 
 # IDE & OS
 .vscode/

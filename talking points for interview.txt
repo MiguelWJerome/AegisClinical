@@ -19,7 +19,7 @@ Vecotoring:
 
  Visuals.py
 
- Interactive html chromadb viwer using PLOTLY.com's excellent javascropt engine!
+ Interactive html chromadb viwer using PLOTLY.com's excellent javascript engine!
  
  Used to explore the data to make sure that the vecotoring worked.
 

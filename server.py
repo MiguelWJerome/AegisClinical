@@ -8,6 +8,7 @@ from rag_pipeline import query_db, redact_and_embedd_pdf, redact_phi, retrieve_c
 BASE_DIR = Path(__file__).parent
 UPLOAD_DIR = BASE_DIR / "uploaded_documents"
 UPLOAD_DIR.mkdir(exist_ok=True)
+SAMPLE_DIR = BASE_DIR / "sample_documents"
 DB_PATH = BASE_DIR / "documents.db"
 
 def init_db():
@@ -33,6 +34,9 @@ class QueryPayload(BaseModel):
     question: str
     n_results: int = 5
 
+class SamplePayload(BaseModel):
+    filename: str
+
 app = FastAPI(title="AegisClinical PHI Redaction & RAG Service")
 INDEX_FILE = BASE_DIR / "templates" / "index.html"
 
@@ -50,6 +54,13 @@ def list_documents():
 def redact_endpoint(payload: NotePayload):
     return RedactResponse(original=payload.note, redacted=redact_phi(payload.note))
 
+def register_and_embed(dest: Path, safe_name: str, embedding_id: str) -> dict:
+    """Redacts/embeds a PDF into ChromaDB and records the mapping in SQLite."""
+    chunks = redact_and_embedd_pdf(str(dest), embedding_id)
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("INSERT INTO documents (embedding_id, filename, file_path) VALUES (?, ?, ?)", (embedding_id, safe_name, str(dest)))
+    return {"embedding_id": embedding_id, "filename": safe_name, "file_path": str(dest), "chunks": chunks}
+
 @app.post("/upload")
 def upload_pdf(file: UploadFile = File(...)):
     safe_name = Path(file.filename or "").name
@@ -59,10 +70,24 @@ def upload_pdf(file: UploadFile = File(...)):
     dest = (UPLOAD_DIR / f"{embedding_id}_{safe_name}").resolve()
     with dest.open("wb") as buf:
         shutil.copyfileobj(file.file, buf)
-    chunks = redact_and_embedd_pdf(str(dest), embedding_id)
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute("INSERT INTO documents (embedding_id, filename, file_path) VALUES (?, ?, ?)", (embedding_id, safe_name, str(dest)))
-    return {"embedding_id": embedding_id, "filename": safe_name, "file_path": str(dest), "chunks": chunks}
+    return register_and_embed(dest, safe_name, embedding_id)
+
+@app.get("/samples")
+def list_samples():
+    if not SAMPLE_DIR.exists():
+        return []
+    return [{"filename": p.name, "size_kb": round(p.stat().st_size / 1024, 1)} for p in sorted(SAMPLE_DIR.glob("*.pdf"))]
+
+@app.post("/load-sample")
+def load_sample(payload: SamplePayload):
+    safe_name = Path(payload.filename).name
+    src = (SAMPLE_DIR / safe_name).resolve()
+    if not safe_name.lower().endswith(".pdf") or not src.exists() or src.parent != SAMPLE_DIR.resolve():
+        raise HTTPException(status_code=404, detail="Sample PDF not found.")
+    embedding_id = f"doc_{uuid.uuid4().hex[:16]}"
+    dest = (UPLOAD_DIR / f"{embedding_id}_{safe_name}").resolve()
+    shutil.copyfile(src, dest)
+    return register_and_embed(dest, safe_name, embedding_id)
 
 @app.post("/query")
 def query_endpoint(payload: QueryPayload):

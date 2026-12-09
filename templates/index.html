@@ -55,9 +55,10 @@
     .status-pill { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
     .status-pill.ready { background: var(--mint); color: var(--mint-text); border-color: var(--brand); }
     .status-error { color: #DC2626 !important; }
-    .audit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
-    .audit-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 1.55; }
-    .audit-box textarea { width: 100%; border: none; background: transparent; color: var(--text); font: inherit; resize: vertical; outline: none; min-height: 68px; }
+    .audit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 14px; }
+    .audit-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 1.55; display: flex; flex-direction: column; min-height: 240px; max-height: 420px; }
+    .audit-box textarea { width: 100%; flex: 1; margin-top: 8px; border: none; background: transparent; color: var(--text); font: inherit; resize: none; outline: none; overflow-y: auto; }
+    #audit-out { margin-top: 8px; color: var(--mint-text); flex: 1; overflow-y: auto; white-space: pre-wrap; }
     .rag-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .upload-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; box-shadow: var(--shadow); }
     .upload-box {
@@ -85,6 +86,9 @@
     .answer-box { margin-top: 18px; padding: 16px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); white-space: pre-wrap; line-height: 1.65; font-size: 14.5px; display: none; }
     .citations { margin-top: 14px; display: grid; gap: 10px; }
     .cite { background: var(--mint); color: var(--mint-text); padding: 10px 14px; border-radius: 8px; font-size: 12.5px; line-height: 1.5; border-left: 3px solid var(--brand); }
+    .samples-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+    .sample-btn { background: var(--bg); color: var(--brand-deep); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .sample-btn:hover { border-color: var(--accent); background: var(--mint); }
   </style>
 </head>
 <body>
@@ -124,6 +128,7 @@
         <button type="button" class="upload-btn">Select Clinical PDF</button>
         <p id="file-status"></p>
       </div>
+      <div id="samples-row" class="samples-row"><span>Try a synthetic medical sample:</span></div>
     </section>
     <section class="rag-card">
       <div class="rag-head">
@@ -145,7 +150,7 @@
       </div>
       <div class="audit-grid">
         <div class="audit-box"><strong style="color: var(--muted);">Before (Synthetic Input)</strong><textarea id="audit-in">Patient John Doe (MRN: A123456, SSN: 000-12-3456) visited Mercy Hospital on 11/27/2026. Phone: 513-555-0199, Email: jdoe@example.org.</textarea></div>
-        <div class="audit-box"><strong style="color: var(--brand);">After (Scrubbed Output)</strong><p id="audit-out" style="margin-top: 6px; color: var(--mint-text);">Patient [REDACTED_PERSON] ([REDACTED_MRN], [REDACTED_ORG]: [REDACTED_SSN]) visited [REDACTED_ORG] on [REDACTED_DATE]. Phone: [REDACTED_PHONE], Email: [REDACTED_EMAIL].</p></div>
+        <div class="audit-box"><strong style="color: var(--brand);">After (Scrubbed Output)</strong><p id="audit-out">Patient [REDACTED_PERSON] ([REDACTED_MRN], [REDACTED_ORG]: [REDACTED_SSN]) visited [REDACTED_ORG] on [REDACTED_DATE]. Phone: [REDACTED_PHONE], Email: [REDACTED_EMAIL].</p></div>
       </div>
     </section>
   </div>
@@ -181,6 +186,27 @@
       syncDocStatus();
     }
     loadDocs();
+    async function loadSamples() {
+      const samples = await (await fetch('/samples')).json();
+      const row = document.getElementById('samples-row');
+      if (!samples.length) { row.style.display = 'none'; return; }
+      samples.forEach(s => {
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'sample-btn';
+        btn.textContent = `📄 ${s.filename} (${s.size_kb} KB)`;
+        btn.onclick = () => loadSample(s.filename); row.appendChild(btn);
+      });
+    }
+    async function loadSample(filename) {
+      const status = document.getElementById('file-status'); status.className = '';
+      status.textContent = `Loading & redacting ${filename}...`;
+      const res = await fetch('/load-sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename }) });
+      const data = await res.json();
+      if (!res.ok) { status.className = 'status-error'; status.textContent = `Error: ${data.detail}`; return; }
+      status.textContent = `Indexed & Masked: ${data.chunks} chunks (${data.embedding_id})`;
+      await loadDocs(data.embedding_id);
+    }
+    loadSamples();
+    document.getElementById('question-input').addEventListener('keydown', e => { if (e.key === 'Enter') askQuestion(); });
     async function handleFile(file) {
       if (!file) return;
       const status = document.getElementById('file-status'); status.className = '';

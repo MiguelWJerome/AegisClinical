@@ -41,3 +41,15 @@ def test_upload_and_query_endpoints(tmp_path, monkeypatch):
          patch("server.stream_rag_answer", return_value=iter(["Hello", " world"])):
         s = client.post("/query-stream", json={"embedding_id": docs[0]["embedding_id"], "question": "Status?"})
     assert s.status_code == 200 and '"citations"' in s.text and '"Hello"' in s.text
+
+def test_sample_documents_endpoints(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "UPLOAD_DIR", tmp_path)
+    monkeypatch.setattr(server, "DB_PATH", tmp_path / "test.db")
+    server.init_db()
+    client = TestClient(server.app)
+    samples = client.get("/samples").json()
+    assert len(samples) >= 2 and samples[0]["filename"].endswith(".pdf")
+    assert client.post("/load-sample", json={"filename": "../secret.pdf"}).status_code == 404
+    with patch("server.redact_and_embedd_pdf", return_value=6) as mock_embed:
+        res = client.post("/load-sample", json={"filename": samples[0]["filename"]})
+    assert res.status_code == 200 and res.json()["chunks"] == 6 and mock_embed.called
