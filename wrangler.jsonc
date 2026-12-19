@@ -1,0 +1,21 @@
+{
+  "name": "aegis-clinical",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./templates",
+    "binding": "ASSETS"
+  },
+  "containers": [
+    {
+      "class_name": "AegisContainer",
+      "image": "./Dockerfile.cloudflare",
+      "instance_type": "standard-3",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "AEGIS_CONTAINER", "class_name": "AegisContainer" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AegisContainer"] }]
+}

@@ -27,6 +27,7 @@ def test_upload_and_query_endpoints(tmp_path, monkeypatch):
     server.init_db()
     client = TestClient(server.app)
     assert client.get("/").status_code == 200
+    assert client.get("/health").json() == {"status": "ok"}
     assert client.post("/upload", files={"file": ("note.txt", b"hi", "text/plain")}).status_code == 400
     with patch("server.redact_and_embedd_pdf", return_value=3) as mock_embed:
         up = client.post("/upload", files={"file": ("chart.pdf", BytesIO(b"%PDF-1.4"), "application/pdf")})

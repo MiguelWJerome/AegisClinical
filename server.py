@@ -44,6 +44,10 @@ INDEX_FILE = BASE_DIR / "templates" / "index.html"
 def index():
     return INDEX_FILE.read_text(encoding="utf-8") if INDEX_FILE.exists() else "<h1>Aegis Clinical</h1>"
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 @app.get("/documents")
 def list_documents():
     with sqlite3.connect(DB_PATH) as conn:

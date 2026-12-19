@@ -119,6 +119,17 @@
         <span class="tag"><span class="pulse-dot"></span>Zero Exfiltration</span>
       </div>
     </div>
+    <section class="rag-card" style="margin-top: 0; margin-bottom: 24px;">
+      <div class="rag-head">
+        <h3 style="font-size: 16px;">🚀 AI Inference Engine</h3>
+        <span id="engine-pill" class="status-pill">Sleeping (Scale-to-Zero)</span>
+      </div>
+      <div class="rag-row">
+        <input id="demo-passcode" class="rag-input" type="password" placeholder="Recruiter Demo Passcode (if required)">
+        <button type="button" class="rag-btn" onclick="wakeEngine()">Start AI Engine</button>
+      </div>
+      <p id="engine-msg" style="margin-top: 10px; font-size: 13px; color: var(--muted);">Edge UI loaded instantly. Click Start AI Engine to wake the 8 GB Llama 3.2 container.</p>
+    </section>
     <section class="upload-card">
       <div class="upload-box" id="drop-zone" onclick="document.getElementById('file-input').click()">
         <div style="font-size: 36px; margin-bottom: 10px;">📄</div>
@@ -173,8 +184,28 @@
       pill.textContent = hasDoc ? 'Status: Indexed & Masked' : 'Status: Awaiting Document';
       pill.classList.toggle('ready', hasDoc);
     }
+    const passInput = document.getElementById('demo-passcode');
+    passInput.value = sessionStorage.getItem('aegis-pass') || '';
+    passInput.addEventListener('input', () => sessionStorage.setItem('aegis-pass', passInput.value));
+    function apiFetch(url, opts = {}) {
+      const headers = new Headers(opts.headers || {});
+      if (passInput.value.trim()) headers.set('X-Demo-Passcode', passInput.value.trim());
+      return fetch(url, { ...opts, headers });
+    }
+    async function wakeEngine() {
+      const pill = document.getElementById('engine-pill'), msg = document.getElementById('engine-msg');
+      pill.className = 'status-pill'; pill.textContent = 'Waking...';
+      msg.textContent = 'Waking local Llama 3.2 container (~15-20s scale-to-zero cold start)...';
+      const res = await apiFetch('/wake');
+      if (res.status === 401) { pill.textContent = 'Locked'; msg.textContent = 'Enter a valid Recruiter Demo Passcode.'; return; }
+      if (!res.ok) { pill.textContent = 'Error'; msg.textContent = 'Engine wake failed—please retry.'; return; }
+      pill.className = 'status-pill ready'; pill.textContent = 'Engine Online';
+      msg.textContent = 'Container awake! Ready for PHI redaction & clinical RAG queries.';
+      await Promise.all([loadDocs(), loadSamples()]);
+    }
     async function loadDocs(selectId = null) {
-      const docs = await (await fetch('/documents')).json();
+      const res = await apiFetch('/documents'); if (!res.ok) return;
+      const docs = await res.json();
       const sel = document.getElementById('doc-select');
       sel.innerHTML = docs.length ? '' : '<option value="">No document uploaded yet</option>';
       docs.forEach(d => {
@@ -185,10 +216,11 @@
       if (selectId) sel.value = selectId;
       syncDocStatus();
     }
-    loadDocs();
     async function loadSamples() {
-      const samples = await (await fetch('/samples')).json();
+      const res = await apiFetch('/samples'); if (!res.ok) return;
+      const samples = await res.json();
       const row = document.getElementById('samples-row');
+      row.innerHTML = '<span>Try a synthetic medical sample:</span>';
       if (!samples.length) { row.style.display = 'none'; return; }
       samples.forEach(s => {
         const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'sample-btn';
@@ -199,13 +231,13 @@
     async function loadSample(filename) {
       const status = document.getElementById('file-status'); status.className = '';
       status.textContent = `Loading & redacting ${filename}...`;
-      const res = await fetch('/load-sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename }) });
+      const res = await apiFetch('/load-sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename }) });
       const data = await res.json();
       if (!res.ok) { status.className = 'status-error'; status.textContent = `Error: ${data.detail}`; return; }
       status.textContent = `Indexed & Masked: ${data.chunks} chunks (${data.embedding_id})`;
       await loadDocs(data.embedding_id);
     }
-    loadSamples();
+    if (['localhost', '127.0.0.1'].includes(location.hostname)) { loadDocs(); loadSamples(); }
     document.getElementById('question-input').addEventListener('keydown', e => { if (e.key === 'Enter') askQuestion(); });
     async function handleFile(file) {
       if (!file) return;
@@ -214,14 +246,14 @@
       if (file.size > 25 * 1024 * 1024) { status.className = 'status-error'; status.textContent = 'Error: File exceeds the 25 MB Nginx limit.'; return; }
       status.textContent = `Uploading & redacting ${file.name}...`;
       const fd = new FormData(); fd.append('file', file);
-      const res = await fetch('/upload', { method: 'POST', body: fd });
+      const res = await apiFetch('/upload', { method: 'POST', body: fd });
       const data = await res.json();
       if (!res.ok) { status.className = 'status-error'; status.textContent = `Error: ${data.detail}`; return; }
       status.textContent = `Indexed & Masked: ${data.chunks} chunks (${data.embedding_id})`;
       await loadDocs(data.embedding_id);
     }
     async function runAuditDemo() {
-      const res = await fetch('/redact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note: document.getElementById('audit-in').value }) });
+      const res = await apiFetch('/redact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note: document.getElementById('audit-in').value }) });
       if (res.ok) document.getElementById('audit-out').textContent = (await res.json()).redacted;
     }
     async function askQuestion() {
@@ -230,7 +262,7 @@
       if (!embedding_id || !question) return;
       const ansBox = document.getElementById('answer-box'), citeBox = document.getElementById('citations-box');
       ansBox.style.display = 'block'; ansBox.textContent = ''; citeBox.innerHTML = '';
-      const res = await fetch('/query-stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ embedding_id, question }) });
+      const res = await apiFetch('/query-stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ embedding_id, question }) });
       if (!res.ok) { ansBox.textContent = 'Query failed.'; return; }
       const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
       while (true) {

@@ -51,6 +51,8 @@ documents.db
 !sample_documents/*.pdf
 
 # IDE & OS
+node_modules/
+.wrangler/
 .vscode/
 .idea/
 *.swp
@@ -59,6 +61,9 @@ documents.db
 Thumbs.db
 
 # Personal Notes & Scratch Docs
+demo_passcode.txt
+setup.txt
+war stories.txt
 human checklist.txt
 talking points for interview.txt
 project ideas from ai.txt
