@@ -3,6 +3,7 @@ FROM python:3.11-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential curl zstd && rm -rf /var/lib/apt/lists/*
 RUN curl -fsSL https://ollama.com/install.sh | sh
+RUN ollama serve & sleep 5 && ollama pull llama3.2:3b && pkill ollama || true
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
@@ -10,7 +11,6 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 
 COPY . .
 RUN mkdir -p uploaded_documents chroma_db && chmod +x start.sh
-RUN ollama serve & sleep 5 && ollama pull llama3.2:3b && pkill ollama || true
 
 EXPOSE 8000
 CMD ["./start.sh"]
