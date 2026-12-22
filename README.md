@@ -1,35 +1,18 @@
-# AegisClinical 🛡️🩺
+# Aegis Clinical
 
-**Secure, Locally-Hosted Clinical Research & Medical Documentation Synthesis Engine**
+Live demo: https://aegis-clinical.miguelwjerome.workers.dev — GitHub: https://github.com/MiguelWJerome/AegisClinical
 
-AegisClinical is a privacy-first clinical document analysis platform. It enables healthcare researchers and clinicians to ingest unstructured clinical trials, medical literature, and patient records, automatically redact Protected Health Information (PHI) to maintain HIPAA-compliant standards, and query documents locally using an open-source clinical Large Language Model (LLM) powered by Retrieval-Augmented Generation (RAG).
+## What it does
+Aegis Clinical is a clinical document synthesis tool designed around HIPAA Safe Harbor redaction. It extracts text from uploaded PDFs, redacts Protected Health Information (names, dates, MRNs, phone numbers, emails, SSNs, locations, and organizations) with spaCy NER and regex before ingestion, stores embeddings in ChromaDB, and answers questions with a local LLM via Ollama over a FastAPI streaming backend.
 
----
+## How it works
+- **PHI Redaction:** Extracts PDF text with `pdfplumber`, masks structured IDs (MRN, SSN, email, phone) via regex first, then scrubs named entities (`PERSON`, `DATE`, `GPE`, `ORG`) with spaCy (`en_core_web_sm`).
+- **Chunking & Indexing:** Splits scrubbed text on sentence boundaries (50-word soft limit, 1-sentence overlap), embeds with `BAAI/bge-small-en-v1.5`, and stores vectors in ChromaDB alongside a SQLite document registry.
+- **Streaming Q&A:** Retrieves the top-k matching chunks and streams answers from `llama3.2:3b` (Ollama) via FastAPI Server-Sent Events (`/query-stream`).
+- **Deployment:** Packaged with Docker (`Dockerfile.cloudflare` + Cloudflare Workers/Containers with a demo passcode gate, plus `docker-compose.yml` and `nginx.conf` for self-hosting).
 
-## 🌟 Key Features
+## Tech stack
+Python 3.11, FastAPI, Uvicorn, Pydantic, spaCy, pdfplumber, ChromaDB, Sentence Transformers, Ollama, SQLite, Docker, Nginx, Cloudflare Workers/Containers, pytest.
 
-- **Automated PHI Sanitization Pipeline**: Pre-ingestion redaction of sensitive patient data (names, dates, MRNs, phone numbers, SSNs) using spaCy Named Entity Recognition (NER) and regex masks.
-- **Privacy-First Local RAG Engine**: Embedding generation (e.g., `BAAI/bge-small-en-v1.5`) and vector storage via ChromaDB running 100% locally on-premises.
-- **Clinical Model Inference**: Local LLM execution (e.g., BioMistral, Llama 3) via Ollama / vLLM. Zero patient data leaves your infrastructure.
-- **High-Performance Async API**: Built with FastAPI, featuring streaming responses (Server-Sent Events) for low-latency interactive querying.
-- **Enterprise DevOps Ready**: Fully containerized using Docker and Docker Compose, ready for AWS EC2 deployment behind an Nginx reverse proxy.
-
----
-
-## 🏗️ Architecture
-
-```
-[ Frontend UI ] ---> [ FastAPI Backend ] ---> [ Security / Redaction Layer ]
-                            |                             |
-                            v                             v
-                   [ Clinical LLM ] <----------> [ Vector Database (ChromaDB) ]
-```
-
----
-
-## 🛠️ Tech Stack
-
-- **Backend & API**: Python 3.11+, FastAPI, Uvicorn, Pydantic
-- **Security & NLP**: spaCy NER, Regex Sanitizer (HIPAA Safe Harbor standard)
-- **AI & Retrieval**: LangChain, ChromaDB, Hugging Face Sentence Transformers, Ollama
-- **DevOps & Cloud**: Docker, Docker Compose, Nginx, AWS EC2, Ubuntu Linux
+## Note
+This is a portfolio project built for synthetic and demo data only—not a certified medical or HIPAA-compliant production system.
